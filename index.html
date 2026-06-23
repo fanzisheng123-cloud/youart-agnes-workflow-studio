@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>YouArt Agnes Workflow Studio</title>
+  <meta name="description" content="YouArt-style AI workflow canvas with Agnes text, image and video API integration." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23050a14'/%3E%3Crect x='15' y='15' width='34' height='34' rx='9' fill='%233b82f6'/%3E%3Crect x='22' y='22' width='20' height='20' rx='5' fill='%238b5cf6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div>
+          <strong>YouArt Agnes Studio</strong>
+          <span>Agentic creative workflow</span>
+        </div>
+      </div>
+      <label class="project-field">
+        <span>项目</span>
+        <input id="projectTitle" value="高颜值 AI 生图工作流" />
+      </label>
+      <div class="top-actions">
+        <button id="shareBtn" class="icon-btn" title="复制分享链接" aria-label="复制分享链接">
+          <svg viewBox="0 0 24 24"><path d="M8.5 12h7M14 8.5l3.5 3.5L14 15.5"/><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3h9A2.5 2.5 0 0 1 19 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 18.5z"/></svg>
+        </button>
+        <button id="exportBtn" class="icon-btn" title="导出项目 JSON" aria-label="导出项目 JSON">
+          <svg viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7 9 5 5 5-5"/><path d="M5 19h14"/></svg>
+        </button>
+        <button id="runMainBtn" class="primary-btn">
+          <svg viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></svg>
+          运行工作流
+        </button>
+      </div>
+    </header>
+
+    <aside class="left-panel">
+      <section class="panel-block hero-card">
+        <div class="eyebrow">Workflow clone</div>
+        <h1>从想法到图片，再到视频。</h1>
+        <p>YouArt 式黑底画布、节点预览、底部指令栏和可复用工作流；Agnes 负责文本策划、生图与视频任务。</p>
+      </section>
+
+      <section class="panel-block">
+        <div class="section-head">
+          <h2>创作 Brief</h2>
+          <span>Input</span>
+        </div>
+        <textarea id="brief" rows="7">为一款轻量 AI 笔记应用生成官网首屏视觉：黑底高级、紫蓝宇宙感、一个漂浮的产品工作台、留白适合标题，画面精致可信。</textarea>
+      </section>
+
+      <section class="panel-block">
+        <div class="section-head">
+          <h2>工作流模板</h2>
+          <span>Templates</span>
+        </div>
+        <div class="template-grid">
+          <button class="template-card active" data-style="dark YouArt workflow canvas, premium AI product hero, cinematic nebula lighting, refined black interface" data-brief="生成一个 YouArt 风格的 AI 创作工作台主视觉：黑底、紫蓝宇宙光、浮动节点卡片、生成结果预览、适合 SaaS 官网首屏。">
+            <strong>AI 工作台主视觉</strong>
+            <span>节点、画布、生成结果同屏</span>
+          </button>
+          <button class="template-card" data-style="ecommerce product workflow, studio lighting, product consistency, polished catalog visual" data-brief="为电商商品图生成工作流视觉：参考商品图、提示词优化、批量生图、复色、转视频，画面商业化且稳定。">
+            <strong>电商商品视觉</strong>
+            <span>参考图、复色、短视频</span>
+          </button>
+          <button class="template-card" data-style="storyboard to video workflow, cinematic frames, character consistency, dark editor UI" data-brief="生成一套分镜到视频的创作工作流视觉：角色设定、场景图、镜头运动、视频结果，具有导演工作台质感。">
+            <strong>分镜转视频</strong>
+            <span>故事、镜头、动态</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="panel-block">
+        <div class="section-head">
+          <h2>参考素材</h2>
+          <span>Assets</span>
+        </div>
+        <input id="refUrl" class="text-input" placeholder="粘贴公网图片 URL，用于图生图/视频首帧" />
+        <div class="inline-actions">
+          <button id="addRefUrlBtn" class="secondary-btn">添加 URL</button>
+          <label class="secondary-btn" for="fileInput">本地预览</label>
+          <input id="fileInput" type="file" accept="image/*" multiple hidden />
+        </div>
+        <div id="refs" class="asset-grid"></div>
+      </section>
+    </aside>
+
+    <main class="workspace">
+      <div class="workspace-toolbar">
+        <nav class="mode-tabs" aria-label="工作流模式">
+          <button class="mode-tab active" data-mode="image">图像</button>
+          <button class="mode-tab" data-mode="text">文本</button>
+          <button class="mode-tab" data-mode="video">视频</button>
+        </nav>
+        <div class="canvas-tools">
+          <button id="zoomOut" class="icon-btn" title="缩小" aria-label="缩小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+          <span id="zoomLabel">92%</span>
+          <button id="zoomIn" class="icon-btn" title="放大" aria-label="放大"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button id="fitBtn" class="secondary-btn tight">适配</button>
+        </div>
+      </div>
+
+      <div id="viewport" class="canvas-viewport">
+        <div class="canvas-backdrop" aria-hidden="true"></div>
+        <div class="floating-note">
+          <strong>可执行工作流</strong>
+          <span>拖动节点调整流程，滚轮缩放，空白处拖动画布。</span>
+        </div>
+        <div class="vertical-bar" aria-label="节点工具">
+          <button title="文本节点"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h12M4 17h8"/></svg></button>
+          <button title="图像节点"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><path d="m7 16 3.2-3.2 2.3 2.3 2.8-3.6L18 16"/><circle cx="9" cy="8.5" r="1.2"/></svg></button>
+          <button title="视频节点"><svg viewBox="0 0 24 24"><path d="M5 7.5A2.5 2.5 0 0 1 7.5 5h6A2.5 2.5 0 0 1 16 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-6A2.5 2.5 0 0 1 5 16.5z"/><path d="m16 10 4-2.5v9L16 14"/></svg></button>
+          <button title="运行"><svg viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></svg></button>
+        </div>
+        <div id="canvas" class="workflow-canvas">
+          <svg id="edges" class="edges" aria-hidden="true"></svg>
+          <article class="node selected" data-node="brief" style="left:240px;top:235px">
+            <div class="node-handle text"></div>
+            <div class="node-body">
+              <div class="node-title">
+                <span class="node-icon text"><svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M7 15.5 16.5 6a2.1 2.1 0 0 1 3 3L10 18l-4 1z"/></svg></span>
+                <div><strong>Brief</strong><small>目标与约束</small></div>
+              </div>
+              <p id="nodeBrief">为一款轻量 AI 笔记应用生成官网首屏视觉。</p>
+            </div>
+          </article>
+
+          <article class="node" data-node="prompt" style="left:550px;top:235px">
+            <div class="node-handle prompt"></div>
+            <div class="node-body">
+              <div class="node-title">
+                <span class="node-icon prompt"><svg viewBox="0 0 24 24"><path d="m12 3 1.6 5 5.4 1.1-4 3.8.6 5.4L12 15.7 8.4 18.3 9 12.9l-4-3.8L10.4 8z"/></svg></span>
+                <div><strong>Prompt</strong><small>Agnes-2.0-Flash</small></div>
+              </div>
+              <p id="nodePrompt">优化成稳定英文生图提示词。</p>
+            </div>
+          </article>
+
+          <article class="node media" data-node="image" style="left:860px;top:160px">
+            <div class="node-handle image"></div>
+            <div class="node-body">
+              <div class="node-title">
+                <span class="node-icon image"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><path d="m7 16 3.5-3.5 2.5 2.5 2-2.8 3 3.8"/></svg></span>
+                <div><strong>Image</strong><small>Agnes Image Flash</small></div>
+              </div>
+              <div id="imagePreview" class="media-preview sample-image">
+                <span>等待生成图片</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="node media" data-node="video" style="left:860px;top:510px">
+            <div class="node-handle video"></div>
+            <div class="node-body">
+              <div class="node-title">
+                <span class="node-icon video"><svg viewBox="0 0 24 24"><path d="M5 7.5A2.5 2.5 0 0 1 7.5 5h6A2.5 2.5 0 0 1 16 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-6A2.5 2.5 0 0 1 5 16.5z"/><path d="m16 10 4-2.5v9L16 14"/></svg></span>
+                <div><strong>Video</strong><small>Agnes Video V2.0</small></div>
+              </div>
+              <div id="videoPreview" class="media-preview sample-video">
+                <span>等待生成视频</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="node" data-node="export" style="left:1185px;top:352px">
+            <div class="node-handle export"></div>
+            <div class="node-body">
+              <div class="node-title">
+                <span class="node-icon export"><svg viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7 9 5 5 5-5"/><path d="M5 19h14"/></svg></span>
+                <div><strong>Share</strong><small>导出与复用</small></div>
+              </div>
+              <p>导出 JSON、复制分享链接；不会携带 API Key。</p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <form id="composer" class="composer">
+        <button type="button" id="optimizeBtn" class="secondary-btn">优化 Prompt</button>
+        <input id="prompt" placeholder="输入一句创作指令，或先用左侧 Brief 生成 Prompt" />
+        <button type="submit" class="primary-btn compact">
+          <svg viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></svg>
+          发送
+        </button>
+      </form>
+    </main>
+
+    <aside class="right-panel">
+      <section class="panel-block run-card">
+        <div class="section-head">
+          <h2>Agnes 运行面板</h2>
+          <span id="modeLabel">Image</span>
+        </div>
+        <div class="run-stack">
+          <button id="runTextBtn" class="run-option">
+            <strong>文本策划</strong>
+            <span id="textModelLabel">agnes-2.0-flash / Chat Completions</span>
+          </button>
+          <button id="runImageBtn" class="run-option active">
+            <strong>生成图片</strong>
+            <span id="imageModelLabel">agnes-image-2.1-flash / 2.0 图生图</span>
+          </button>
+          <button id="runVideoBtn" class="run-option">
+            <strong>生成视频</strong>
+            <span id="videoModelLabel">agnes-video-v2.0 / 异步轮询</span>
+          </button>
+        </div>
+        <div class="model-picker">
+          <label class="field-label" for="activeModelSelect">当前模型</label>
+          <select id="activeModelSelect"></select>
+          <p id="modelSource" class="muted-note">切换文本、图片、视频时会加载对应模型。</p>
+        </div>
+      </section>
+
+      <section class="panel-block">
+        <div class="section-head">
+          <h2>API 连接</h2>
+          <span>Proxy</span>
+        </div>
+        <label class="field-label">Agnes API Key</label>
+        <input id="apiKey" class="text-input" type="password" placeholder="已支持 .env；也可本机临时填入" autocomplete="off" />
+        <label class="field-label">Base URL</label>
+        <input id="baseUrl" class="text-input" value="https://apihub.agnes-ai.com/v1" />
+        <p class="muted-note">服务端代理会优先读取 <b>AGNES_API_KEY</b>；分享链接不会包含密钥。</p>
+      </section>
+
+      <section class="panel-block qa-panel">
+        <div class="section-head">
+          <h2>QA 自检</h2>
+          <span>Ready</span>
+        </div>
+        <div class="qa-grid">
+          <div class="qa-item" data-qa="models"><b>模型</b><span>待加载</span></div>
+          <div class="qa-item" data-qa="text"><b>文本</b><span>待生成</span></div>
+          <div class="qa-item" data-qa="image"><b>图片</b><span>待生成</span></div>
+          <div class="qa-item" data-qa="video"><b>视频</b><span>待生成</span></div>
+        </div>
+        <p class="muted-note">点击右侧文本、图片、视频按钮会同步更新 QA 状态；视频为异步任务，创建成功即进入轮询。</p>
+      </section>
+
+      <section id="imageParams" class="panel-block">
+        <div class="section-head">
+          <h2>图像参数</h2>
+          <span>Image</span>
+        </div>
+        <div class="two-cols">
+          <label><span>模式</span><select id="imageMode"><option value="t2i">文生图 2.1</option><option value="img2img">图生图/多图 2.0</option></select></label>
+          <label><span>尺寸</span><select id="imageSize"><option>1024x1024</option><option selected>1024x768</option><option>768x1024</option><option>1344x768</option><option>768x1344</option></select></label>
+        </div>
+        <div class="two-cols">
+          <label><span>数量</span><input id="imageCount" type="number" min="1" max="4" value="1" /></label>
+          <label><span>Seed</span><input id="seed" type="number" placeholder="随机" /></label>
+        </div>
+      </section>
+
+      <section id="videoParams" class="panel-block hidden">
+        <div class="section-head">
+          <h2>视频参数</h2>
+          <span>Video</span>
+        </div>
+        <div class="two-cols">
+          <label><span>宽</span><input id="videoWidth" type="number" value="1152" /></label>
+          <label><span>高</span><input id="videoHeight" type="number" value="768" /></label>
+        </div>
+        <div class="two-cols">
+          <label><span>帧数</span><select id="frames"><option>81</option><option selected>121</option><option>161</option><option>201</option><option>241</option></select></label>
+          <label><span>FPS</span><input id="fps" type="number" min="1" max="60" value="24" /></label>
+        </div>
+        <label class="field-label">负向提示词</label>
+        <input id="negative" class="text-input" placeholder="low quality, jitter, distortion" />
+      </section>
+
+      <section class="panel-block">
+        <div class="section-head">
+          <h2>状态</h2>
+          <span>Live</span>
+        </div>
+        <pre id="status" class="status-box">准备就绪。建议先优化 Prompt，再生成图片，最后从图片继续生成视频。</pre>
+      </section>
+
+      <section class="panel-block result-panel">
+        <div class="section-head">
+          <h2>最新结果</h2>
+          <span>Preview</span>
+        </div>
+        <div id="result" class="result-box">
+          <span>生成结果会显示在这里</span>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <div class="output-dock">
+    <div class="dock-title">输出历史</div>
+    <div id="outputTray" class="output-tray">
+      <span class="empty-output">暂无输出</span>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">已完成</div>
+  <script src="./app.js"></script>
+</body>
+</html>

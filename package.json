@@ -1,0 +1,13 @@
+{
+  "name": "youart-agnes-workflow-studio",
+  "version": "4.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

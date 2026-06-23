@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/agnes/:route", "destination": "/api/agnes?route=:route" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
