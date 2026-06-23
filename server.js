@@ -98,6 +98,26 @@ function filterModels(data, capability) {
   return filtered.length ? filtered.map(id => ({ id, object: 'model', owned_by: 'agnes' })) : modelsForCapability(capability);
 }
 
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function fetchWithRetry(target, options, attempts = 3) {
+  let lastError;
+  for (let index = 0; index < attempts; index += 1) {
+    try {
+      const response = await fetch(target, options);
+      if (response.status < 500 || index === attempts - 1) return response;
+      lastError = new Error(`Agnes HTTP ${response.status}`);
+    } catch (error) {
+      lastError = error;
+      if (index === attempts - 1) throw error;
+    }
+    await sleep(700 * (index + 1));
+  }
+  throw lastError;
+}
+
 async function proxyAgnes(route, payload) {
   const key = pickKey(payload);
   if (!key) throw new Error('Missing AGNES_API_KEY. Put it in .env or enter a browser-only API Key in the UI.');
@@ -128,14 +148,14 @@ async function proxyAgnes(route, payload) {
 
   let upstream;
   try {
-    upstream = await fetch(target, {
+    upstream = await fetchWithRetry(target, {
       method,
       headers: {
         'content-type': 'application/json',
         authorization: `Bearer ${key}`
       },
       body: method === 'GET' ? undefined : body
-    });
+    }, 3);
   } catch (error) {
     if (route === 'models') {
       return { object: 'list', source: 'fallback', data: modelsForCapability(payload.capability), warning: error.message };

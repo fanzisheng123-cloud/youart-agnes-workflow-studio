@@ -665,14 +665,22 @@ Composition: YouArt-style agentic creative workflow, dark canvas, refined node c
       setTransform();
     });
     viewport.addEventListener('wheel', event => {
-      event.preventDefault();
       if (event.ctrlKey || event.metaKey || event.altKey) {
+        event.preventDefault();
         state.zoom = Math.max(0.5, Math.min(1.5, state.zoom + (event.deltaY < 0 ? 0.05 : -0.05)));
-      } else {
-        state.pan.x -= event.deltaX;
-        state.pan.y -= event.deltaY;
+        setTransform();
+        return;
       }
-      setTransform();
+      if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+        event.preventDefault();
+        if (event.shiftKey) {
+          state.pan.x -= event.deltaY;
+        } else {
+          state.pan.x -= event.deltaX;
+          state.pan.y -= event.deltaY;
+        }
+        setTransform();
+      }
     }, { passive: false });
 
     let panning = false;

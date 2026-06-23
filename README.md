@@ -11,7 +11,7 @@
 - Agnes 视频接口：`agnes-video-v2.0`，创建异步任务并轮询 `/videos/{task_id}`。
 - 模型加载：切换文本、图片、视频时会请求 `/models`，失败时使用文档中的 Agnes 模型兜底。
 - QA 自检：文本、图片、视频生成都会同步更新 QA 状态。
-- 画布操作：普通滚轮/触控板平移画布，按住 Ctrl/Command/Alt 加滚轮缩放；工具栏也可缩放。
+- 画布操作：普通上下滚轮交给页面滚动；按住 Ctrl/Command/Alt 加滚轮缩放；Shift/横向滚轮或空白拖拽移动画布。
 - 服务端代理：API Key 放在 `.env` 或部署平台环境变量中，分享链接不会携带密钥。
 - 导出 JSON 项目，支持后续复用。
 
@@ -59,6 +59,8 @@ https://apihub.agnes-ai.com/v1
 | 视频生成 | `agnes-video-v2.0` | `/api/agnes/video` | `/videos` |
 | 视频轮询 | task id | `/api/agnes/video-status` | `/videos/{task_id}` |
 | 模型列表 | text/image/video | `/api/agnes/models` | `/models` |
+
+接口代理内置轻量重试，Agnes 网关短暂抖动或 5xx 时会自动再试，减少前端误报失败。
 
 ## 使用流程
 

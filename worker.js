@@ -33,6 +33,22 @@ export default {
         });
         return filtered.length ? filtered.map(id => ({ id, object: 'model', owned_by: 'agnes' })) : modelsForCapability(capability);
       };
+      const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+      const fetchWithRetry = async (targetUrl, options, attempts = 3) => {
+        let lastError;
+        for (let index = 0; index < attempts; index += 1) {
+          try {
+            const response = await fetch(targetUrl, options);
+            if (response.status < 500 || index === attempts - 1) return response;
+            lastError = new Error(`Agnes HTTP ${response.status}`);
+          } catch (error) {
+            lastError = error;
+            if (index === attempts - 1) throw error;
+          }
+          await sleep(700 * (index + 1));
+        }
+        throw lastError;
+      };
       let target = '';
       let method = 'POST';
       const bodyPayload = { ...payload };
@@ -53,11 +69,11 @@ export default {
       }
       let upstream;
       try {
-        upstream = await fetch(target, {
+        upstream = await fetchWithRetry(target, {
           method,
           headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
           body: method === 'GET' ? undefined : JSON.stringify(bodyPayload)
-        });
+        }, 3);
       } catch (error) {
         if (route === 'models') {
           return Response.json({ object: 'list', source: 'fallback', data: modelsForCapability(payload.capability), warning: error.message });
